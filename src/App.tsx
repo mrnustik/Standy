@@ -7,11 +7,9 @@ import {
   AppBar,
   Toolbar,
   Typography,
-  Box,
-  Stack,
-  Fab,
+  Grid as Grid,
 } from '@mui/material';
-import { AccessibilityNew, GitHub } from '@mui/icons-material';
+import { AccessibilityNew } from '@mui/icons-material';
 
 // Import hooks
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -25,6 +23,7 @@ import PostureToggle from './components/PostureToggle';
 import Settings from './components/Settings';
 import NotificationCenter, { createPostureNotification } from './components/NotificationCenter';
 import HistoryChart from './components/HistoryChart';
+import PostureSwitchDialog from './components/PostureSwitchDialog';
 
 // Import types
 import { 
@@ -103,6 +102,10 @@ function AppContent() {
     DEFAULT_SETTINGS
   );
 
+  // Dialog state for posture switch confirmation
+  const [showSwitchDialog, setShowSwitchDialog] = React.useState(false);
+  const [pendingPostureSwitch, setPendingPostureSwitch] = React.useState<PostureType | null>(null);
+
   // Posture management
   const postureHook = usePosture(settings);
   const { 
@@ -128,14 +131,15 @@ function AppContent() {
     const sessionDuration = settings.timerConfig.intervalMinutes;
     addHistoryEntry(completedPosture, sessionDuration);
 
-    // Switch to opposite posture
-    switchPosture();
+    // Store the completed posture and show confirmation dialog
+    setPendingPostureSwitch(completedPosture);
+    setShowSwitchDialog(true);
 
     // Show notification
     createPostureNotification(completedPosture, {
       showNotification: handleNotification,
     });
-  }, [settings.timerConfig.intervalMinutes, addHistoryEntry, switchPosture, handleNotification]);
+  }, [settings.timerConfig.intervalMinutes, addHistoryEntry, handleNotification]);
 
   // Timer hook
   const timer = useTimer({
@@ -163,6 +167,30 @@ function AppContent() {
   // Get posture statistics
   const postureStats = getPostureStats();
 
+  // Dialog handlers
+  const handleSwitchConfirm = useCallback(() => {
+    if (pendingPostureSwitch) {
+      // Switch to opposite posture
+      switchPosture();
+      
+      // Reset dialog state
+      setShowSwitchDialog(false);
+      setPendingPostureSwitch(null);
+      
+      // Restart timer with new posture
+      timer.reset();
+      timer.start();
+    }
+  }, [pendingPostureSwitch, switchPosture, timer]);
+
+  const handleSwitchCancel = useCallback(() => {
+    // Close dialog without switching posture
+    setShowSwitchDialog(false);
+    setPendingPostureSwitch(null);
+    
+    // Keep timer stopped - user can manually start when ready
+  }, []);
+
   // Request notification permission on app start
   useEffect(() => {
     if (settings.notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
@@ -189,77 +217,65 @@ function AppContent() {
       </AppBar>
 
       {/* Main Content */}
-      <Container maxWidth="sm" sx={{ py: 2, minHeight: '100vh', bgcolor: 'background.default' }}>
-        <Stack spacing={3}>
-          {/* Timer Display */}
-          <TimerDisplay
-            timeRemaining={timer.timeRemaining}
-            formattedTime={timer.formattedTime}
-            progress={timer.progress}
-            isRunning={timer.isRunning}
-            isPaused={timer.isPaused}
-            currentPosture={currentPosture}
-            intervalMinutes={settings.timerConfig.intervalMinutes}
-            onStart={timer.start}
-            onPause={timer.pause}
-            onResume={timer.resume}
-            onStop={timer.stop}
-            onReset={timer.reset}
-            onAddTime={timer.addTime}
-          />
-
-          {/* Posture Toggle */}
-          <PostureToggle
-            currentPosture={currentPosture}
-            onPostureChange={handlePostureChange}
-            stats={postureStats}
-            isTimerRunning={timer.isRunning}
-          />
-
-          {/* Settings */}
-          <Settings
-            settings={settings}
-            onSettingsChange={setSettings}
-            onClearHistory={clearHistory}
-            hasHistory={postureHistory.length > 0}
-          />
-
-          {/* History Chart */}
-          {settings.trackHistory && postureHistory.length > 0 && (
-            <HistoryChart
-              history={postureHistory}
+      <Container maxWidth="lg" sx={{ py: 2, minHeight: '100vh', bgcolor: 'background.default' }}>
+        <Grid container spacing={3} alignItems="center">
+          {/* Timer Display - Full width on all screens */}
+            <TimerDisplay
+              timeRemaining={timer.timeRemaining}
+              formattedTime={timer.formattedTime}
+              progress={timer.progress}
+              isRunning={timer.isRunning}
+              isPaused={timer.isPaused}
               currentPosture={currentPosture}
+              intervalMinutes={settings.timerConfig.intervalMinutes}
+              onStart={timer.start}
+              onPause={timer.pause}
+              onResume={timer.resume}
+              onStop={timer.stop}
+              onReset={timer.reset}
+              onAddTime={timer.addTime}
             />
-          )}
-        </Stack>
 
-        {/* Footer */}
-        <Box textAlign="center" mt={4} mb={2}>
-          <Typography variant="caption" color="text.primary" sx={{ opacity: 0.7 }}>
-            Built with React + Material-UI
-          </Typography>
-        </Box>
+          {/* Posture Toggle - Half width on medium+ screens */}
+            <PostureToggle
+              currentPosture={currentPosture}
+              onPostureChange={handlePostureChange}
+              stats={postureStats}
+              isTimerRunning={timer.isRunning}
+            />
+
+          {/* Settings - Half width on medium+ screens */}
+            <Settings
+              settings={settings}
+              onSettingsChange={setSettings}
+              onClearHistory={clearHistory}
+              hasHistory={postureHistory.length > 0}
+            />
+
+          {/* History Chart - Full width when present */}
+          {settings.trackHistory && postureHistory.length > 0 && (
+              <HistoryChart
+                history={postureHistory}
+                currentPosture={currentPosture}
+              />
+          )}
+        </Grid>
+
       </Container>
 
-      {/* Floating Action Button for GitHub */}
-      <Fab
-        color="primary"
-        aria-label="github"
-        sx={{
-          position: 'fixed',
-          bottom: 16,
-          right: 16,
-          display: { xs: 'none', sm: 'flex' },
-        }}
-        onClick={() => window.open('https://github.com', '_blank')}
-      >
-        <GitHub />
-      </Fab>
 
         {/* Notification Center */}
         <NotificationCenter
           notificationsEnabled={settings.notificationsEnabled}
           soundEnabled={settings.soundEnabled}
+        />
+
+        {/* Posture Switch Confirmation Dialog */}
+        <PostureSwitchDialog
+          open={showSwitchDialog}
+          currentPosture={pendingPostureSwitch || currentPosture}
+          onConfirm={handleSwitchConfirm}
+          onCancel={handleSwitchCancel}
         />
       </ThemeProvider>
     </ThemeContext.Provider>

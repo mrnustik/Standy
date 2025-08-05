@@ -141,8 +141,8 @@ const Settings: React.FC<SettingsProps> = ({
   };
 
   return (
-    <Card elevation={2} sx={{ maxWidth: 400, mx: 'auto', mt: 2 }}>
-      <CardContent sx={{ p: 0 }}>
+    <Card elevation={2} sx={{ maxWidth: 400, mx: 'auto', mt: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <CardContent sx={{ p: 0, flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
         <Box 
           sx={{ 

@@ -58,13 +58,10 @@ const PostureToggle: React.FC<PostureToggleProps> = ({
     return posture === 'sitting' ? <Chair /> : <Accessibility />;
   };
 
-  // const getPostureColor = (posture: PostureType) => {
-  //   return posture === 'sitting' ? '#2196F3' : '#FF6B6B';
-  // };
 
   return (
-    <Card elevation={2} sx={{ maxWidth: 400, mx: 'auto', mt: 2 }}>
-      <CardContent sx={{ p: 3 }}>
+    <Card elevation={2} sx={{ maxWidth: 400, mx: 'auto', mt: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <CardContent sx={{ p: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
         <Box textAlign="center" mb={3}>
           <Typography variant="h6" gutterBottom>

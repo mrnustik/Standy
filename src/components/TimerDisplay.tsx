@@ -73,14 +73,17 @@ const TimerDisplay: React.FC<TimerDisplayProps> = ({
 
   return (
     <Card 
-      elevation={3}
+      elevation={2}
       sx={{ 
-        maxWidth: 400, 
+        minWidth: 400, 
         mx: 'auto', 
         mt: 2,
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column'
       }}
     >
-      <CardContent sx={{ textAlign: 'center', p: 3 }}>
+      <CardContent sx={{ textAlign: 'center', p: 3, flex: 1, display: 'flex', flexDirection: 'column' }}>
         {/* Current Posture Status */}
         <Box mb={2}>
           <Typography variant="h6" color="text.secondary" gutterBottom>
